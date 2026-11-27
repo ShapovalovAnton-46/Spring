@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оренда квартир</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1100px; margin: 35px auto; padding: 0 18px; background: #f5f6fa; color: #222; }
+        h1 { margin-bottom: 8px; }
+        .muted { color: #666; }
+        .panel, .card { background: white; padding: 20px; border-radius: 12px; margin: 18px 0; box-shadow: 0 2px 10px #0000000c; }
+        .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+        label { display: block; font-size: 14px; margin-bottom: 6px; }
+        input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccd0d8; border-radius: 7px; }
+        button, .button { display: inline-block; border: 0; border-radius: 7px; padding: 10px 14px; background: #2457c5; color: white; text-decoration: none; cursor: pointer; font-size: 14px; }
+        .secondary { background: #687386; }
+        .danger { background: #bd3434; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+        .details { display: flex; gap: 18px; flex-wrap: wrap; color: #555; }
+        .price { font-size: 21px; font-weight: bold; color: #2457c5; }
+        form.inline { display: inline; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Оренда квартир</h1>
+    <p class="muted">Пошук житла та керування оголошеннями</p>
+</header>
+
+<section class="panel">
+    <h2>Пошук квартири</h2>
+    <form class="filters" th:action="@{/apartments}" th:object="${search}" method="get">
+        <div>
+            <label for="location">Місто або адреса</label>
+            <input id="location" type="text" th:field="*{location}" placeholder="Наприклад, Київ">
+        </div>
+        <div>
+            <label for="rooms">Кількість кімнат</label>
+            <input id="rooms" type="number" min="1" th:field="*{rooms}" placeholder="Будь-яка">
+        </div>
+        <div>
+            <label for="maxPrice">Максимальна ціна</label>
+            <input id="maxPrice" type="number" min="1" step="0.01" th:field="*{maxPrice}" placeholder="Не обмежено">
+        </div>
+        <div>
+            <label for="minArea">Мінімальна площа, м²</label>
+            <input id="minArea" type="number" min="1" step="0.1" th:field="*{minArea}" placeholder="Не обмежено">
+        </div>
+        <div class="actions">
+            <button type="submit">Знайти</button>
+            <a class="button secondary" th:href="@{/apartments}">Скинути</a>
+        </div>
+    </form>
+</section>
+
+<div class="actions">
+    <a class="button" th:href="@{/apartments/new}">+ Додати квартиру</a>
+</div>
+
+<section th:if="${#lists.isEmpty(apartments)}" class="panel">
+    За заданими параметрами квартири не знайдено.
+</section>
+
+<article class="card" th:each="apartment : ${apartments}">
+    <h2 th:text="${apartment.title}">Назва квартири</h2>
+    <p th:text="${apartment.address}">Адреса</p>
+    <p th:text="${apartment.description}">Опис</p>
+    <p class="price">
+        <span th:text="${apartment.price}">15000</span>
+        <span th:text="${currencyLabel}">грн/місяць</span>
+    </p>
+    <div class="details">
+        <span th:text="|Кімнат: ${apartment.rooms}|">Кімнат: 2</span>
+        <span th:text="|Площа: ${apartment.area} м²|">Площа: 50 м²</span>
+        <span th:text="|Поверх: ${apartment.floor}|">Поверх: 3</span>
+        <span th:text="${apartment.furnished ? 'З меблями' : 'Без меблів'}">З меблями</span>
+    </div>
+    <div class="actions">
+        <a class="button secondary" th:href="@{/apartments/{id}/edit(id=${apartment.id})}">Редагувати</a>
+        <form class="inline" th:action="@{/apartments/{id}/delete(id=${apartment.id})}" method="post">
+            <button class="danger" type="submit">Видалити</button>
+        </form>
+    </div>
+</article>
+</body>
+</html>
