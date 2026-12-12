@@ -1,0 +1,20 @@
+$kind: http-request
+name: 4. GET — фільтрація та пагінація за адресою/кімнатами
+url: "{{baseUrl}}/api/v1/apartments?location=Тестова&rooms=2&page=0&size=5"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  location: Тестова
+  rooms: "2"
+  page: "0"
+  size: "5"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const body = pm.response.json();
+      pm.test('Пошук повернув створене оголошення', function () { pm.expect(body.content.some(a => a.id === Number(pm.collectionVariables.get('apartmentId')))).to.eql(true); });
+      pm.test('Всі результати відповідають фільтрам', function () { body.content.forEach(a => { pm.expect(a.address).to.include('Тестова'); pm.expect(a.rooms).to.eql(2); }); });
+    language: text/javascript
+order: 4000

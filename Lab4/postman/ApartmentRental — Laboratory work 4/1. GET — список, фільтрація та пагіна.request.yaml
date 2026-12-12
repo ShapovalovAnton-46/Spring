@@ -1,0 +1,23 @@
+$kind: http-request
+name: 1. GET — список, фільтрація та пагінація
+url: "{{baseUrl}}/api/v1/apartments?location=Київ&rooms=2&page=0&size=1&sortBy=price&sortDirection=asc"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  location: Київ
+  rooms: "2"
+  page: "0"
+  size: "1"
+  sortBy: price
+  sortDirection: asc
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      const body = pm.response.json();
+      pm.test('Повертається конверт пагінації', function () { pm.expect(body).to.have.property('content'); pm.expect(body).to.have.property('totalElements'); pm.expect(body).to.have.property('page', 0); });
+      pm.test('Кількість елементів не перевищує size=1', function () { pm.expect(body.content.length).to.be.at.most(1); });
+      pm.test('Фільтр кімнат застосований', function () { body.content.forEach(a => pm.expect(a.rooms).to.eql(2)); });
+    language: text/javascript
+order: 1000

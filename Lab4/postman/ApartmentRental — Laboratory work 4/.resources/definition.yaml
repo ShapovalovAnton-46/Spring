@@ -1,0 +1,5 @@
+$kind: collection
+description: "Послідовне тестування REST API: фільтрація та пагінація, POST, GET, PUT, JSON Patch RFC 6902, JSON Merge Patch RFC 7386, DELETE, а також перевірки помилкових HTTP-кодів. Перед запуском запустіть Spring Boot на http://localhost:8080."
+variables:
+  baseUrl: http://localhost:8080
+  apartmentId: ""

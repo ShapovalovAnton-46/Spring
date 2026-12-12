@@ -1,0 +1,27 @@
+$kind: http-request
+name: 5. PUT — повністю оновити квартиру (200)
+url: "{{baseUrl}}/api/v1/apartments/{{apartmentId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Postman apartment after PUT",
+      "address": "Київ, вул. Оновлена, 10",
+      "description": "Повне оновлення ресурсу методом PUT.",
+      "price": 18000,
+      "rooms": 3,
+      "area": 72,
+      "floor": 8,
+      "furnished": false
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('PUT замінив поля ресурсу', function () { const body = pm.response.json(); pm.expect(body.title).to.eql('Postman apartment after PUT'); pm.expect(body.rooms).to.eql(3); pm.expect(body.furnished).to.eql(false); });
+    language: text/javascript
+order: 5000

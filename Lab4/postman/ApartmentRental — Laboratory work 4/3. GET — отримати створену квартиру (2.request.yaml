@@ -1,0 +1,13 @@
+$kind: http-request
+name: 3. GET — отримати створену квартиру (200)
+url: "{{baseUrl}}/api/v1/apartments/{{apartmentId}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('Повернувся створений ресурс', function () { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('apartmentId'))); pm.expect(body.title).to.eql('Postman test apartment'); });
+    language: text/javascript
+order: 3000

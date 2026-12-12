@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/apartments/{{apartmentId}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 404 Not Found', function () { pm.response.to.have.status(404); });
+      pm.test('Повертається структурована помилка', function () { const body = pm.response.json(); pm.expect(body.status).to.eql(404); pm.expect(body).to.have.property('message'); pm.expect(body.path).to.include('/api/v1/apartments/'); });
+    language: text/javascript
+order: 9000

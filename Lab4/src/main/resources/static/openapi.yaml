@@ -1,0 +1,486 @@
+openapi: 3.0.3
+info:
+  title: Apartment Rental REST API
+  version: 1.0.0
+  description: |
+    RESTful вебсервіс для керування оголошеннями про оренду квартир.
+    Реалізовано CRUD, фільтрацію, сортування, пагінацію, JSON Patch (RFC 6902)
+    та JSON Merge Patch (RFC 7386). Дані зберігаються у пам'яті процесу.
+  contact:
+    name: Laboratory work 4
+servers:
+  - url: http://localhost:8080
+    description: Локальний сервер Spring Boot
+tags:
+  - name: Apartments
+    description: Операції над ресурсом «Квартира»
+paths:
+  /api/v1/apartments:
+    get:
+      tags: [Apartments]
+      summary: Отримати список квартир
+      description: |
+        Повертає сторінку оголошень. Параметри фільтрації можна комбінувати.
+        Пошук location виконується як пошук підрядка у title та address без
+        урахування регістру. Нумерація page починається з нуля. Сортування
+        підтримується за id, title, address, price, rooms, area та floor.
+      operationId: getApartments
+      parameters:
+        - $ref: '#/components/parameters/Location'
+        - $ref: '#/components/parameters/Rooms'
+        - $ref: '#/components/parameters/MinPrice'
+        - $ref: '#/components/parameters/MaxPrice'
+        - $ref: '#/components/parameters/MinArea'
+        - $ref: '#/components/parameters/MaxArea'
+        - $ref: '#/components/parameters/Furnished'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortDirection'
+      responses:
+        '200':
+          description: Сторінку квартир успішно отримано.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApartmentPage'
+              example:
+                content:
+                  - id: 1
+                    title: Затишна квартира біля парку
+                    address: Київ, вул. Хрещатик, 10
+                    description: Світла квартира з меблями та технікою.
+                    price: 15000.00
+                    rooms: 2
+                    area: 52.5
+                    floor: 4
+                    furnished: true
+                page: 0
+                size: 10
+                totalElements: 1
+                totalPages: 1
+                first: true
+                last: true
+        '400':
+          description: Некоректні параметри фільтрації, пагінації або сортування.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '405':
+          description: HTTP-метод не підтримується для колекції.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          description: Внутрішня помилка сервера.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+    post:
+      tags: [Apartments]
+      summary: Створити квартиру
+      description: |
+        Створює нове оголошення. Поле id генерується сервером і значення id,
+        передане клієнтом, ігнорується. Обов'язкові поля: title, address,
+        price, rooms, area та floor. Успішне створення повертає 201 Created,
+        представлення нового ресурсу та заголовок Location.
+      operationId: createApartment
+      requestBody:
+        required: true
+        description: Дані нового оголошення.
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApartmentInput' }
+            example:
+              title: Квартира біля метро
+              address: Київ, вул. Антоновича, 20
+              description: Після ремонту, є балкон.
+              price: 17500
+              rooms: 2
+              area: 48.5
+              floor: 6
+              furnished: true
+      responses:
+        '201':
+          description: Квартиру створено; Location містить URI нового ресурсу.
+          headers:
+            Location:
+              description: URI створеної квартири.
+              schema: { type: string, format: uri }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Apartment' }
+        '400':
+          description: Некоректний JSON або порушено правила валідації квартири.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '415':
+          description: Непідтримуваний Content-Type; очікується application/json.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '405':
+          description: HTTP-метод не підтримується для колекції.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          description: Внутрішня помилка сервера.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /api/v1/apartments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Apartments]
+      summary: Отримати квартиру за ID
+      description: Повертає повне JSON-представлення квартири з указаним ідентифікатором.
+      operationId: getApartmentById
+      responses:
+        '200':
+          description: Квартиру знайдено.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Apartment' }
+        '400':
+          description: Ідентифікатор має некоректний формат.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Квартиру з таким ID не знайдено.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '405':
+          description: HTTP-метод не підтримується для ресурсу.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          description: Внутрішня помилка сервера.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+    put:
+      tags: [Apartments]
+      summary: Повністю оновити квартиру
+      description: |
+        Повністю замінює редаговані поля ресурсу переданим представленням.
+        Ідентифікатор береться з URL; передане в тілі поле id не змінює його.
+        Надішліть усі обов'язкові поля. Для часткового оновлення використовуйте PATCH.
+      operationId: replaceApartment
+      requestBody:
+        required: true
+        description: Повне представлення квартири після оновлення.
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApartmentInput' }
+      responses:
+        '200':
+          description: Квартиру повністю оновлено.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Apartment' }
+        '400':
+          description: Некоректне тіло запиту або порушено правила валідації.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Квартиру з таким ID не знайдено.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '415':
+          description: Непідтримуваний Content-Type.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '405':
+          description: HTTP-метод не підтримується для ресурсу.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          description: Внутрішня помилка сервера.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+    patch:
+      tags: [Apartments]
+      summary: Частково оновити квартиру
+      description: |
+        Підтримує два формати тіла PATCH. Для application/json-patch+json
+        надішліть масив операцій RFC 6902 (add, remove, replace, move, copy, test).
+        Для application/merge-patch+json надішліть JSON-об'єкт RFC 7386:
+        властивості об'єднуються, а значення null видаляють відповідну властивість.
+        Поле id є незмінним. Після обох форматів застосовується валідація квартири.
+      operationId: patchApartment
+      requestBody:
+        required: true
+        description: Тіло одного з підтримуваних форматів часткового оновлення.
+        content:
+          application/json-patch+json:
+            schema:
+              type: array
+              minItems: 1
+              items: { $ref: '#/components/schemas/JsonPatchOperation' }
+            example:
+              - op: replace
+                path: /price
+                value: 19000
+              - op: add
+                path: /description
+                value: Оновлений опис квартири.
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/ApartmentMergePatch' }
+            example:
+              price: 19000
+              furnished: false
+              description: null
+      responses:
+        '200':
+          description: Квартиру частково оновлено; повертається повне оновлене представлення.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Apartment' }
+        '400':
+          description: Некоректний Patch-документ, непідтримувана властивість або порушено валідацію.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Квартиру з таким ID не знайдено.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '415':
+          description: Content-Type не підтримується; виберіть один із двох форматів PATCH.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '405':
+          description: HTTP-метод не підтримується для ресурсу.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          description: Внутрішня помилка сервера.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+    delete:
+      tags: [Apartments]
+      summary: Видалити квартиру
+      description: Видаляє оголошення за ID. Успішна операція не повертає тіло відповіді.
+      operationId: deleteApartment
+      responses:
+        '204':
+          description: Квартиру успішно видалено.
+        '404':
+          description: Квартиру з таким ID не знайдено.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '400':
+          description: Ідентифікатор має некоректний формат.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '405':
+          description: HTTP-метод не підтримується для ресурсу.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500':
+          description: Внутрішня помилка сервера.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Унікальний ідентифікатор квартири.
+      schema: { type: integer, format: int64, minimum: 1 }
+    Location:
+      name: location
+      in: query
+      required: false
+      description: Підрядок для пошуку в назві або адресі без урахування регістру.
+      schema: { type: string, example: Київ }
+    Rooms:
+      name: rooms
+      in: query
+      required: false
+      description: Точна кількість кімнат.
+      schema: { type: integer, minimum: 1 }
+    MinPrice:
+      name: minPrice
+      in: query
+      required: false
+      description: Мінімальна місячна ціна включно.
+      schema: { type: number, format: double, minimum: 0 }
+    MaxPrice:
+      name: maxPrice
+      in: query
+      required: false
+      description: Максимальна місячна ціна включно.
+      schema: { type: number, format: double, minimum: 0 }
+    MinArea:
+      name: minArea
+      in: query
+      required: false
+      description: Мінімальна площа включно, м².
+      schema: { type: number, format: double, minimum: 0 }
+    MaxArea:
+      name: maxArea
+      in: query
+      required: false
+      description: Максимальна площа включно, м².
+      schema: { type: number, format: double, minimum: 0 }
+    Furnished:
+      name: furnished
+      in: query
+      required: false
+      description: Фільтр за наявністю меблів.
+      schema: { type: boolean }
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Номер сторінки, починаючи з 0.
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      required: false
+      description: Кількість елементів на сторінці.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+    SortBy:
+      name: sortBy
+      in: query
+      required: false
+      description: Поле сортування.
+      schema:
+        type: string
+        enum: [id, title, address, price, rooms, area, floor]
+        default: id
+    SortDirection:
+      name: sortDirection
+      in: query
+      required: false
+      description: Напрям сортування.
+      schema: { type: string, enum: [asc, desc], default: asc }
+  schemas:
+    Apartment:
+      allOf:
+        - $ref: '#/components/schemas/ApartmentInput'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              readOnly: true
+              example: 1
+    ApartmentInput:
+      type: object
+      required: [title, address, price, rooms, area, floor]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Затишна квартира біля парку
+        address:
+          type: string
+          minLength: 1
+          maxLength: 150
+          example: Київ, вул. Хрещатик, 10
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+          example: Світла квартира з меблями та технікою.
+        price:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+          example: 15000
+        rooms:
+          type: integer
+          minimum: 1
+          example: 2
+        area:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+          example: 52.5
+        floor:
+          type: integer
+          minimum: 0
+          example: 4
+        furnished:
+          type: boolean
+          default: false
+          example: true
+    ApartmentMergePatch:
+      type: object
+      description: Всі поля необов'язкові; null видаляє поле (description може бути null).
+      properties:
+        title: { type: string, maxLength: 100 }
+        address: { type: string, maxLength: 150 }
+        description: { type: string, nullable: true, maxLength: 1000 }
+        price: { type: number, format: double, minimum: 0 }
+        rooms: { type: integer, minimum: 1 }
+        area: { type: number, format: double, minimum: 0 }
+        floor: { type: integer, minimum: 0 }
+        furnished: { type: boolean }
+    JsonPatchOperation:
+      type: object
+      required: [op, path]
+      properties:
+        op:
+          type: string
+          enum: [add, remove, replace, move, copy, test]
+        path:
+          type: string
+          description: JSON Pointer шляху до властивості, наприклад /price.
+        from:
+          type: string
+          description: Джерельний JSON Pointer для move або copy.
+        value:
+          description: Значення для add, replace або test. Може бути скалярним значенням, об'єктом, масивом або null.
+          nullable: true
+    ApartmentPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages, first, last]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Apartment' }
+        page: { type: integer, example: 0 }
+        size: { type: integer, example: 10 }
+        totalElements: { type: integer, format: int64, example: 3 }
+        totalPages: { type: integer, example: 1 }
+        first: { type: boolean, example: true }
+        last: { type: boolean, example: true }
+    ApiError:
+      type: object
+      required: [timestamp, status, error, message, path]
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer, example: 400 }
+        error: { type: string, example: Bad Request }
+        message: { type: string, example: Ціна повинна бути більшою за нуль. }
+        path: { type: string, example: /api/v1/apartments }

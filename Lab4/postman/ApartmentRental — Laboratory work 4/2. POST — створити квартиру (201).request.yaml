@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/apartments"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Postman test apartment",
+      "address": "Київ, вул. Тестова, 99",
+      "description": "Оголошення створено автоматичним тестом Postman.",
+      "price": 16000,
+      "rooms": 2,
+      "area": 50.5,
+      "floor": 5,
+      "furnished": true
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201 Created', function () { pm.response.to.have.status(201); });
+      const body = pm.response.json();
+      pm.test('Ідентифікатор створено сервером', function () { pm.expect(body.id).to.be.a('number'); });
+      pm.test('Є Location header', function () { pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/apartments/'); });
+      pm.collectionVariables.set('apartmentId', body.id);
+    language: text/javascript
+order: 2000

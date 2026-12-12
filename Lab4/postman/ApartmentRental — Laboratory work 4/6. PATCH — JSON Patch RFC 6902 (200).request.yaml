@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/apartments/{{apartmentId}}"
+method: PATCH
+headers:
+  Content-Type: application/json-patch+json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    [
+      { "op": "replace", "path": "/price", "value": 19500 },
+      { "op": "add", "path": "/description", "value": "Часткове оновлення у форматі RFC 6902." }
+    ]
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('JSON Patch змінив тільки потрібні поля', function () { const body = pm.response.json(); pm.expect(body.price).to.eql(19500); pm.expect(body.description).to.include('RFC 6902'); pm.expect(body.title).to.eql('Postman apartment after PUT'); });
+    language: text/javascript
+order: 6000

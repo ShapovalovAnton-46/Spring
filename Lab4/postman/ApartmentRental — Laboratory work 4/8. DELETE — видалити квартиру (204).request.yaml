@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/apartments/{{apartmentId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 204 No Content', function () { pm.response.to.have.status(204); });
+      pm.test('Тіло відповіді порожнє', function () { pm.expect(pm.response.text()).to.eql(''); });
+    language: text/javascript
+order: 8000
